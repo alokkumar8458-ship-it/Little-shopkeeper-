@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eaf4ff">
+<title>Little Shopkeeper – Happy Mart</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px;background:linear-gradient(150deg,#e4f4ff,#fff4dc);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#263449}
+.wrap{max-width:760px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.panel{background:white;border:1px solid #dce6ef;border-radius:18px;padding:14px;box-shadow:0 4px 14px #233b5510}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(24px,6vw,34px);color:#245b91;margin:0}.sub{font-size:13px;color:#64748b}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats .panel{padding:10px}.stats b{display:block;font-size:22px}
+.customer{text-align:center;background:#fff4d9}.face{font-size:62px}.speech{display:inline-block;background:#fff;border-radius:16px;padding:9px 13px;margin-top:8px;box-shadow:0 2px 8px #0000000c}
+h2{font-size:19px;margin:0 0 8px}.item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed #dbe2e9}
+.total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e5e7eb;padding-top:12px;margin-top:8px;font-weight:900}
+.payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.amount{background:#eff6ff;border-radius:13px;text-align:center;padding:12px}.amount.received{background:#ecfdf3;color:#17633a}
+.big{font-size:clamp(26px,7vw,36px);font-weight:950}.small{font-size:12px;color:#64748b}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.note{border:2px solid #9bcdb0;background:#e9f8ee;color:#175d38;border-radius:12px;padding:12px 5px;font-weight:900;font-size:16px;cursor:pointer;min-height:58px}
+.note:active,button:active{transform:scale(.97)}button{font:inherit;touch-action:manipulation}
+.primary,.secondary{border:0;border-radius:12px;padding:13px;font-weight:900;cursor:pointer}
+.primary{background:#2879ca;color:white;width:100%;margin-top:12px}.secondary{background:#eaf3ff;color:#245b91;flex:1}
+.actions{display:flex;gap:8px;margin-top:9px}
+.tray{display:flex;justify-content:space-between;align-items:center;background:#fff8e8;border-radius:12px;padding:12px;margin-top:12px;font-weight:800}
+.feedback{background:#eff6ff;border-radius:12px;padding:12px;margin-top:12px;font-weight:700;font-size:14px;min-height:44px}
+.result{text-align:center}.result .face{font-size:52px}
+[hidden]{display:none!important}
+@media(max-width:390px){body{padding:9px}.panel{padding:11px}.note{font-size:14px}}
+</style>
+</head>
+<body>
+<main class="wrap" id="game">
+<header>
+ <div><h1>🏪 Happy Mart</h1><div class="sub">You are the cashier today!</div></div>
+ <div style="background:#fff0c2;border-radius:99px;padding:10px 14px;font-weight:900">⭐ <span id="stars">0</span></div>
+</header>
+<section class="stats">
+ <div class="panel"><span class="small">Level</span><b id="level">1</b></div>
+ <div class="panel"><span class="small">Customers</span><b id="served">0</b></div>
+ <div class="panel"><span class="small">Coins</span><b id="coins">0</b></div>
+</section>
+<section class="panel customer">
+ <div id="face" class="face">👧</div>
+ <b id="name">Mia has arrived!</b>
+ <div id="speech" class="speech">Hello! I would like to buy these things.</div>
+</section>
+<section class="panel">
+ <h2>🧺 Customer's basket</h2>
+ <div id="items"></div>
+ <div class="total"><span>Total bill</span><span id="total" class="big">₹0</span></div>
+</section>
+<section class="panel">
+ <h2>💵 Customer pays</h2>
+ <div class="payment-grid">
+  <div class="amount"><div class="small">Bill</div><div id="bill" class="big">₹0</div></div>
+  <div class="amount received"><div class="small">Money received</div><div id="received" class="big">₹0</div></div>
+ </div>
+ <div style="text-align:center;margin-top:13px"><div class="small">Calculate the change in your head</div><div id="target" class="big" style="color:#245b91">?</div></div>
+</section>
+<section class="panel">
+ <h2>🧮 Give the customer change</h2>
+ <div class="sub">Tap notes and coins to add them to your cash tray.</div>
+ <div class="notes" id="notes">
+  <button class="note" data-value="100">💵 ₹100</button>
+  <button class="note" data-value="50">💵 ₹50</button>
+  <button class="note" data-value="20">💵 ₹20</button>
+  <button class="note" data-value="10">💵 ₹10</button>
+  <button class="note" data-value="5">🪙 ₹5</button>
+  <button class="note" data-value="2">🪙 ₹2</button>
+  <button class="note" data-value="1">🪙 ₹1</button>
+ </div>
+ <div class="tray"><span>Money in tray</span><span id="given" class="big">₹0</span></div>
+ <div class="actions"><button id="undo" class="secondary">↩ Undo</button><button id="clear" class="secondary">Clear tray</button></div>
+ <div id="feedback" class="feedback" aria-live="polite">Choose notes and coins, then check your answer.</div>
+ <button id="check" class="primary">Check My Answer ✓</button>
+</section>
+<section id="result" class="panel result" hidden>
+ <div id="result-face" class="face">🎉</div>
+ <h2 id="result-title">Excellent!</h2>
+ <p id="result-message" class="sub"></p>
+ <button id="next" class="primary">Next customer ➜</button>
+</section>
+<div class="sub" style="text-align:center;padding:5px 0 12px">🌟 Every great shopkeeper knows their maths!</div>
+</main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const customers=[['👧','Mia'],['👦','Aarav'],['👩','Riya'],['👨','Kabir'],['🧑','Tara'],['👵','Grandma']];
+ const goods=[['🍎','Apple',10],['🍌','Banana',5],['🥛','Milk',25],['🍞','Bread',20],['🧃','Juice',15],['🍫','Chocolate',12],['🥕','Carrot',8],['🥚','Eggs',6],['🍪','Cookies',18],['🧀','Cheese',22]];
+ let round=0,stars=0,coins=0,served=0,target=0,given=0,history=[],done=false;
+ const money=n=>'₹'+n;
+ function updateStats(){
+  $('stars').textContent=stars;$('coins').textContent=coins;
+  $('served').textContent=served;$('level').textContent=1+Math.floor(served/5);
+ }
+ function newRound(){
+  done=false;given=0;history=[];round++;
+  const customer=customers[(round-1)%customers.length];
+  $('face').textContent=customer[0];$('name').textContent=customer[1]+' has arrived!';
+  $('speech').textContent='Hello! I would like to buy these things.';
+  let order=[],count=2+(round%2),pool=goods.slice();
+  for(let i=0;i<count;i++){
+   let index=Math.floor(Math.random()*pool.length),item=pool.splice(index,1)[0];
+   order.push({item,qty:1+Math.floor(Math.random()*2)});
+  }
+  const bill=order.reduce((s,o)=>s+o.item[2]*o.qty,0);
+  const candidates=[10,20,50,100,200,500].map(v=>Math.ceil(bill/v)*v).filter(v=>v>bill);
+  const received=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:bill+100;
+  target=received-bill;
+  $('items').innerHTML=order.map(o=>`<div class="item"><span>${o.item[0]} ${o.item[1]} × ${o.qty}</span><b>${money(o.item[2]*o.qty)}</b></div>`).join('');
+  $('total').textContent=money(bill);$('bill').textContent=money(bill);$('received').textContent=money(received);
+  $('target').textContent='?';$('given').textContent='₹0';
+  $('feedback').textContent='Calculate the change and select the correct notes and coins.';
+  $('result').hidden=true;$('check').disabled=false;
+  $('notes').querySelectorAll('button').forEach(b=>b.disabled=false);
+ }
+ function renderTray(){
+  $('given').textContent=money(given);
+  $('notes').querySelectorAll('button').forEach(b=>b.disabled=done);
+ }
+ $('notes').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-value]');
+  if(!b||done)return;
+  const v=Number(b.dataset.value);
+  if(given+v>target){
+   $('feedback').textContent='⚠️ That is too much! You need only '+money(target)+'. Undo or clear the tray.';
+   return;
+  }
+  history.push(v);given+=v;renderTray();
+  $('feedback').textContent='Added '+money(v)+'. Keep going!';
+ });
+ $('undo').addEventListener('click',()=>{
+  if(done||!history.length)return;
+  given-=history.pop();renderTray();$('feedback').textContent='Last note or coin removed.';
+ });
+ $('clear').addEventListener('click',()=>{
+  if(done)return;given=0;history=[];renderTray();$('feedback').textContent='Tray cleared. Try again!';
+ });
+ $('check').addEventListener('click',()=>{
+  if(done)return;
+  if(given!==target){
+   $('feedback').textContent=given<target?'Not quite! You need '+money(target-given)+' more.':'Too much change. Please try again.';
+   return;
+  }
+  done=true;served++;stars+=2;coins+=10;updateStats();
+  $('target').textContent=money(target);
+  $('speech').textContent='Thank you! You gave me the correct change!';
+  $('feedback').textContent='✅ Perfect! You returned exactly the right amount.';
+  $('result-face').textContent='🥳';$('result-title').textContent='Brilliant shopkeeping!';
+  $('result-message').textContent='You returned '+money(target)+' correctly. You earned 2 stars and 10 coins!';
+  $('result').hidden=false;$('check').disabled=true;renderTray();
+ });
+ $('next').addEventListener('click',newRound);
+ updateStats();newRound();
+})();
+</script>
+</body>
+</html>
